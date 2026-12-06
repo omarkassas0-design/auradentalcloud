@@ -104,8 +104,12 @@ const AuthenticatedApp = () => {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     }
-    if (authError.type === 'pending_approval') {
-      return <PendingApproval />;
+    if (
+  authError.type === 'pending_approval' &&
+  window.location.pathname !== '/login'
+) {
+  return <PendingApproval />;
+}
     }
     if (authError.type === 'account_suspended') {
       return <AccountStatusScreen type="account_suspended" />;

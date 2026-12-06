@@ -1,10 +1,10 @@
+
 import { lazy, Suspense } from 'react';
-import { Toaster } from "@/components/ui/toaster"
-import { Toaster as SonnerToaster } from "@/components/ui/sonner"
-import { QueryClientProvider } from '@tanstack/react-query'
-import { queryClientInstance } from '@/lib/query-client'
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as SonnerToaster } from "@/components/ui/sonner";
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClientInstance } from '@/lib/query-client';
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
-import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -36,7 +36,6 @@ const About = lazy(() => import('@/pages/About'));
 const Contact = lazy(() => import('@/pages/Contact'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const Terms = lazy(() => import('@/pages/Terms'));
-const SubscriptionGuard = lazy(() => import('@/components/SubscriptionGuard'));
 const Patients = lazy(() => import('@/pages/Patients'));
 const AddPatient = lazy(() => import('@/pages/AddPatient'));
 const PatientProfile = lazy(() => import('@/pages/PatientProfile'));
@@ -61,10 +60,17 @@ const PatientRecall = lazy(() => import('@/pages/PatientRecall'));
 const AuditLogPage = lazy(() => import('@/pages/AuditLog'));
 const SuperAdminDashboard = lazy(() => import('@/pages/SuperAdminDashboard'));
 
-
-// Register service worker + fix manifest/theme-color (platform overrides HTML head).
-// Must run here in App.jsx — the platform's build bypasses src/main.jsx entirely.
+// Register service worker + fix manifest/theme-color.
 setupPWA();
+
+const LoadingScreen = () => (
+  <div className="fixed inset-0 flex items-center justify-center bg-background">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+      <p className="text-sm text-muted-foreground">AuraDental Cloud</p>
+    </div>
+  </div>
+);
 
 const ProtectedLayout = () => (
   <SuperAdminProvider>
@@ -76,98 +82,215 @@ const ProtectedLayout = () => (
   </SuperAdminProvider>
 );
 
-// Entry point: an unauthenticated visitor sees the login screen immediately;
-// an authenticated user goes straight to their role dashboard.
+// Entry point
 const RootEntry = () => {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />;
+
+  return isAuthenticated
+    ? <Navigate to="/dashboard" replace />
+    : <Navigate to="/login" replace />;
 };
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const {
+    isLoadingAuth,
+    isLoadingPublicSettings,
+    authError
+  } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
-          <p className="text-sm text-muted-foreground">AuraDental Cloud</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (authError) {
     if (authError.type === 'mfa_required') {
-      return <Suspense fallback={<div className="fixed inset-0 flex items-center justify-center bg-background"><div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" /></div>}><Mfa /></Suspense>;
+      return (
+        <Suspense fallback={<LoadingScreen />}>
+          <Mfa />
+        </Suspense>
+      );
     }
+
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     }
+
     if (
-  authError.type === 'pending_approval' &&
-  window.location.pathname !== '/login'
-) {
-  return <PendingApproval />;
-}
+      authError.type === 'pending_approval' &&
+      window.location.pathname !== '/login'
+    ) {
+      return <PendingApproval />;
     }
-    if (authError.type === 'account_suspended') 
+
+    if (authError.type === 'account_suspended') {
       return <AccountStatusScreen type="account_suspended" />;
     }
+
     if (authError.type === 'trial_ended') {
       return <AccountStatusScreen type="trial_ended" />;
     }
-    // auth_required and any other errors: fall through to routes,
-    // ProtectedRoute will redirect to /login
+
+    // auth_required and other errors fall through to routes.
+    // ProtectedRoute redirects unauthenticated users to login.
+  }
 
   return (
-    <Suspense fallback={<div className="fixed inset-0 flex items-center justify-center bg-background"><div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" /></div>}>
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/mfa" element={<Mfa />} />
-      <Route path="/oauth-consent" element={<OAuthConsent />} />
-      <Route path="/" element={<RootEntry />} />
-      <Route path="/landing" element={<Landing />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/mfa" element={<Mfa />} />
+        <Route path="/oauth-consent" element={<OAuthConsent />} />
+        <Route path="/" element={<RootEntry />} />
+        <Route path="/landing" element={<Landing />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
 
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
-        <Route element={<ProtectedLayout />}>
-          <Route path="/dashboard" element={<RoleHome />} />
-          <Route path="/super-admin" element={<SuperAdminRoute><SuperAdminDashboard /></SuperAdminRoute>} />
-          <Route path="/patients" element={<Patients />} />
-          <Route path="/patients/add" element={<RoleRoute capability="patients:write"><AddPatient /></RoleRoute>} />
-          <Route path="/patients/:id" element={<PatientProfile />} />
-          <Route path="/doctors" element={<Doctors />} />
-          <Route path="/treatments" element={<Treatments />} />
-          <Route path="/appointments" element={<Appointments />} />
-          <Route path="/payments" element={<RoleRoute capability="payments:write"><Payments /></RoleRoute>} />
-          <Route path="/invoices" element={<RoleRoute capability="invoices:write"><Invoices /></RoleRoute>} />
-          <Route path="/reports" element={<RoleRoute mode="admin"><Reports /></RoleRoute>} />
-          <Route path="/settings" element={<RoleRoute capability="settings:view"><Settings /></RoleRoute>} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/laboratories" element={<Laboratories />} />
-          <Route path="/lab-cases" element={<LabCases />} />
-          <Route path="/patients/:id/treatment-plan" element={<TreatmentPlanPage />} />
-          <Route path="/staff" element={<RoleRoute mode="admin"><Staff /></RoleRoute>} />
-          <Route path="/doctor-commission" element={<RoleRoute mode="admin"><DoctorCommission /></RoleRoute>} />
-          <Route path="/monthly-expenses" element={<RoleRoute mode="admin"><MonthlyExpenses /></RoleRoute>} />
-          <Route path="/purchases" element={<RoleRoute capability="purchases:write"><Purchases /></RoleRoute>} />
-          <Route path="/message-templates" element={<RoleRoute capability="messagetemplates:write"><MessageTemplates /></RoleRoute>} />
-          <Route path="/support" element={<Support />} />
-          <Route path="/patient-recall" element={<PatientRecall />} />
-          <Route path="/audit-log" element={<RoleRoute capability="auditlog:view"><AuditLogPage /></RoleRoute>} />
+        <Route
+          element={
+            <ProtectedRoute
+              unauthenticatedElement={<Navigate to="/login" replace />}
+            />
+          }
+        >
+          <Route element={<ProtectedLayout />}>
+            <Route path="/dashboard" element={<RoleHome />} />
 
+            <Route
+              path="/super-admin"
+              element={
+                <SuperAdminRoute>
+                  <SuperAdminDashboard />
+                </SuperAdminRoute>
+              }
+            />
+
+            <Route path="/patients" element={<Patients />} />
+
+            <Route
+              path="/patients/add"
+              element={
+                <RoleRoute capability="patients:write">
+                  <AddPatient />
+                </RoleRoute>
+              }
+            />
+
+            <Route path="/patients/:id" element={<PatientProfile />} />
+            <Route path="/doctors" element={<Doctors />} />
+            <Route path="/treatments" element={<Treatments />} />
+            <Route path="/appointments" element={<Appointments />} />
+
+            <Route
+              path="/payments"
+              element={
+                <RoleRoute capability="payments:write">
+                  <Payments />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/invoices"
+              element={
+                <RoleRoute capability="invoices:write">
+                  <Invoices />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/reports"
+              element={
+                <RoleRoute mode="admin">
+                  <Reports />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <RoleRoute capability="settings:view">
+                  <Settings />
+                </RoleRoute>
+              }
+            />
+
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/laboratories" element={<Laboratories />} />
+            <Route path="/lab-cases" element={<LabCases />} />
+
+            <Route
+              path="/patients/:id/treatment-plan"
+              element={<TreatmentPlanPage />}
+            />
+
+            <Route
+              path="/staff"
+              element={
+                <RoleRoute mode="admin">
+                  <Staff />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/doctor-commission"
+              element={
+                <RoleRoute mode="admin">
+                  <DoctorCommission />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/monthly-expenses"
+              element={
+                <RoleRoute mode="admin">
+                  <MonthlyExpenses />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/purchases"
+              element={
+                <RoleRoute capability="purchases:write">
+                  <Purchases />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/message-templates"
+              element={
+                <RoleRoute capability="messagetemplates:write">
+                  <MessageTemplates />
+                </RoleRoute>
+              }
+            />
+
+            <Route path="/support" element={<Support />} />
+            <Route path="/patient-recall" element={<PatientRecall />} />
+
+            <Route
+              path="/audit-log"
+              element={
+                <RoleRoute capability="auditlog:view">
+                  <AuditLogPage />
+                </RoleRoute>
+              }
+            />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
     </Suspense>
   );
 };
@@ -182,12 +305,13 @@ function App() {
               <AuthenticatedApp />
             </Router>
           </ErrorBoundary>
+
           <Toaster />
           <SonnerToaster position="top-center" richColors />
         </LanguageProvider>
       </QueryClientProvider>
     </AuthProvider>
-  )
+  );
 }
 
-export default App
+export default App;

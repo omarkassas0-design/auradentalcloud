@@ -1,7 +1,6 @@
-
 import { lazy, Suspense } from 'react';
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as SonnerToaster } from "@/components/ui/sonner";
+import { Toaster } from '@/components/ui/toaster';
+import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
@@ -26,7 +25,7 @@ import RoleRoute from '@/components/RoleRoute';
 import RoleRefreshOnNavigate from '@/components/RoleRefreshOnNavigate';
 import RoleSyncManager from '@/components/RoleSyncManager';
 
-// Lazy-loaded pages — code splitting for faster initial load
+// Lazy-loaded pages — code splitting for faster initial load.
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
@@ -60,7 +59,7 @@ const PatientRecall = lazy(() => import('@/pages/PatientRecall'));
 const AuditLogPage = lazy(() => import('@/pages/AuditLog'));
 const SuperAdminDashboard = lazy(() => import('@/pages/SuperAdminDashboard'));
 
-// Register service worker + fix manifest/theme-color.
+// The hosting platform may bypass src/main.jsx, so initialize PWA here.
 setupPWA();
 
 const LoadingScreen = () => (
@@ -82,7 +81,6 @@ const ProtectedLayout = () => (
   </SuperAdminProvider>
 );
 
-// Entry point
 const RootEntry = () => {
   const { isAuthenticated } = useAuth();
 
@@ -92,11 +90,7 @@ const RootEntry = () => {
 };
 
 const AuthenticatedApp = () => {
-  const {
-    isLoadingAuth,
-    isLoadingPublicSettings,
-    authError
-  } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return <LoadingScreen />;
@@ -115,6 +109,8 @@ const AuthenticatedApp = () => {
       return <UserNotRegisteredError />;
     }
 
+    // Keep the login route accessible so a pending user can sign out or
+    // switch accounts instead of being trapped on the approval screen.
     if (
       authError.type === 'pending_approval' &&
       window.location.pathname !== '/login'
@@ -130,8 +126,7 @@ const AuthenticatedApp = () => {
       return <AccountStatusScreen type="trial_ended" />;
     }
 
-    // auth_required and other errors fall through to routes.
-    // ProtectedRoute redirects unauthenticated users to login.
+    // auth_required and other errors fall through to the route guards.
   }
 
   return (
@@ -159,7 +154,6 @@ const AuthenticatedApp = () => {
         >
           <Route element={<ProtectedLayout />}>
             <Route path="/dashboard" element={<RoleHome />} />
-
             <Route
               path="/super-admin"
               element={
@@ -168,9 +162,7 @@ const AuthenticatedApp = () => {
                 </SuperAdminRoute>
               }
             />
-
             <Route path="/patients" element={<Patients />} />
-
             <Route
               path="/patients/add"
               element={
@@ -179,12 +171,10 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route path="/patients/:id" element={<PatientProfile />} />
             <Route path="/doctors" element={<Doctors />} />
             <Route path="/treatments" element={<Treatments />} />
             <Route path="/appointments" element={<Appointments />} />
-
             <Route
               path="/payments"
               element={
@@ -193,7 +183,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/invoices"
               element={
@@ -202,7 +191,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/reports"
               element={
@@ -211,7 +199,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/settings"
               element={
@@ -220,16 +207,13 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route path="/search" element={<SearchPage />} />
             <Route path="/laboratories" element={<Laboratories />} />
             <Route path="/lab-cases" element={<LabCases />} />
-
             <Route
               path="/patients/:id/treatment-plan"
               element={<TreatmentPlanPage />}
             />
-
             <Route
               path="/staff"
               element={
@@ -238,7 +222,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/doctor-commission"
               element={
@@ -247,7 +230,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/monthly-expenses"
               element={
@@ -256,7 +238,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/purchases"
               element={
@@ -265,7 +246,6 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route
               path="/message-templates"
               element={
@@ -274,10 +254,8 @@ const AuthenticatedApp = () => {
                 </RoleRoute>
               }
             />
-
             <Route path="/support" element={<Support />} />
             <Route path="/patient-recall" element={<PatientRecall />} />
-
             <Route
               path="/audit-log"
               element={
@@ -305,7 +283,6 @@ function App() {
               <AuthenticatedApp />
             </Router>
           </ErrorBoundary>
-
           <Toaster />
           <SonnerToaster position="top-center" richColors />
         </LanguageProvider>

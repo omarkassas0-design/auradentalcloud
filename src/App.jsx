@@ -111,7 +111,7 @@ const AuthenticatedApp = () => {
   return <PendingApproval />;
 }
     }
-    if (authError.type === 'account_suspended') {
+    if (authError.type === 'account_suspended') 
       return <AccountStatusScreen type="account_suspended" />;
     }
     if (authError.type === 'trial_ended') {

@@ -1,0 +1,11 @@
+import{c as o,a2 as g,j as e,au as v,av as w,aw as C,ax as b,ay as S,B as c,b9 as r,b8 as x}from"./index-DRjFmqPq.js";/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const k=[["path",{d:"m11 17-5-5 5-5",key:"13zhaf"}],["path",{d:"m18 17-5-5 5-5",key:"h8a8et"}]],y=o("ChevronsLeft",k);/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const I=[["path",{d:"m6 17 5-5-5-5",key:"xnjwq"}],["path",{d:"m13 17 5-5-5-5",key:"17xmmf"}]],R=o("ChevronsRight",I);function L({page:a,setPage:d,nextPage:m,prevPage:h,pageSize:u,setPageSize:j,hasMore:i,hasPrev:l,isLoading:t}){const{isRTL:n}=g(),N=n?r:x,p=n?x:r,f=n?R:y;return e.jsxs("div",{className:"flex items-center justify-between gap-2 pt-4 flex-wrap",children:[e.jsxs("div",{className:"flex items-center gap-2",children:[e.jsx("span",{className:"text-xs text-muted-foreground",children:"Page"}),e.jsx("span",{className:"text-sm font-semibold tabular-nums",children:a+1}),e.jsx("span",{className:"text-xs text-muted-foreground",children:"/"}),e.jsx("span",{className:"text-xs text-muted-foreground",children:i?`${a+2}+`:`${a+1}`})]}),e.jsxs("div",{className:"flex items-center gap-2",children:[e.jsxs("div",{className:"flex items-center gap-1",children:[e.jsx("span",{className:"text-xs text-muted-foreground hidden sm:inline",children:"Per page:"}),e.jsxs(v,{value:String(u),onValueChange:s=>j(Number(s)),children:[e.jsx(w,{className:"w-[72px] h-8 text-xs",children:e.jsx(C,{})}),e.jsx(b,{children:[10,20,50,100].map(s=>e.jsx(S,{value:String(s),children:s},s))})]})]}),e.jsxs("div",{className:"flex items-center gap-1",children:[e.jsx(c,{variant:"outline",size:"icon",className:"h-8 w-8",onClick:()=>d(0),disabled:!l||t,children:e.jsx(f,{className:"w-4 h-4"})}),e.jsx(c,{variant:"outline",size:"icon",className:"h-8 w-8",onClick:h,disabled:!l||t,children:e.jsx(N,{className:"w-4 h-4"})}),e.jsx(c,{variant:"outline",size:"icon",className:"h-8 w-8",onClick:m,disabled:!i||t,children:e.jsx(p,{className:"w-4 h-4"})})]})]})]})}export{L as S};

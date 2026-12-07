@@ -292,7 +292,7 @@ export function createClientFromRequest(request) {
         if (error || !authData?.user) return null;
         const user = authData.user;
         const claims = jwtClaims(accessToken);
-        const { data: factorData, error: factorsError } = await serviceClient.auth.admin.mfa.listFactors(user.id);
+        const { data: factorData, error: factorsError } = await serviceClient.auth.admin.mfa.listFactors({ userId: user.id });
         if (factorsError) throwIfError(factorsError);
         const hasVerifiedFactor = (factorData?.factors || []).some((factor) => factor.status === 'verified');
         const { data: profile, error: profileError } = await serviceClient.from('users').select('*').eq('id', user.id).maybeSingle();

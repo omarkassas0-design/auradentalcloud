@@ -1,3 +1,4 @@
+
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "auradentalcloud",
@@ -21,7 +22,8 @@
   "vars": {
     "APP_ENV": "production",
     "SUPABASE_URL": "https://czqblmkmtoujmfekrnsq.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_psvOdTcASdDXsdlCnjhekw_TTYw2YVJ"
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_psvOdTcASdDXsdlCnjhekw_TTYw2YVJ",
+    "OWNER_EMAIL": "omarkassas0@gmail.com"
   },
   "env": {
     "preview": {

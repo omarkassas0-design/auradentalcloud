@@ -1,3 +1,4 @@
+
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "auradentalcloud",
@@ -19,13 +20,19 @@
     ]
   },
   "vars": {
-    "APP_ENV": "production"
+    "APP_ENV": "production",
+    "SUPABASE_URL": "https://czqblmkmtoujmfekrnsq.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "ضع_المفتاح_العام_هنا"
   },
   "env": {
     "preview": {
       "name": "auradental-cloud-preview",
-      "vars": { "APP_ENV": "preview" },
-      "triggers": { "crons": [] }
+      "vars": {
+        "APP_ENV": "preview"
+      },
+      "triggers": {
+        "crons": []
+      }
     }
   }
 }

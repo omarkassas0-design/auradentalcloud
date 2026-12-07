@@ -525,7 +525,6 @@ CREATE TABLE IF NOT EXISTS public.scheduled_reports (
   created_by_id text,
   created_date timestamptz NOT NULL DEFAULT now(),
   updated_date timestamptz NOT NULL DEFAULT now(),
-  created_by_id text,
   created_by text
 );
 CREATE TABLE IF NOT EXISTS public.shifts (

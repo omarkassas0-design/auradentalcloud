@@ -207,7 +207,7 @@ async function compressImageForUpload(file, { preserveQuality = false } = {}) {
     bitmap.close?.();
 
     const blob = await new Promise((resolve) => {
-      if (canvas instanceof OffscreenCanvas) {
+      if (typeof OffscreenCanvas !== 'undefined' && canvas instanceof OffscreenCanvas) {
         canvas.convertToBlob({ type: 'image/webp', quality: 0.82 }).then(resolve).catch(() => resolve(null));
       } else {
         canvas.toBlob(resolve, 'image/webp', 0.82);

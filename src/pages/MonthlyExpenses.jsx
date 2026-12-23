@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { appClient } from '@/api/appClient';
-import { clinicApi } from '@/lib/clinicApi';
+import { deleteWithUndo } from '@/lib/undoDelete';
 import { toast } from 'sonner';
 import { useClinic } from '@/lib/useClinic';
 import { useAuth } from '@/lib/AuthContext';
@@ -47,12 +47,9 @@ export default function MonthlyExpenses() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id) => clinicApi.delete('Expense', id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
-      queryClient.invalidateQueries({ queryKey: ['auditLog'] });
-      toast.success(t('expense_deleted'));
-    },
+    mutationFn: async (expense) => deleteWithUndo('Expense', expense, 'Expense', () =>
+      queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] })
+    ),
     onError: (e) => toast.error(t('failed_to_delete') + ': ' + (e.message || '')),
   });
 
@@ -228,7 +225,7 @@ export default function MonthlyExpenses() {
                       size="icon"
                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
                       disabled={deleteMutation.isPending}
-                      onClick={() => deleteMutation.mutate(e.id)}
+                      onClick={() => deleteMutation.mutate(e)}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

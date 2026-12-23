@@ -17,6 +17,7 @@
  *   setup_completed: true in the same update.
  */
 import { getAuthenticatedClinicUser } from '../../shared/clinicAuth.ts';
+import { isValidPhoneNumber } from '../../shared/inputValidation.ts';
 
 export default async function(req) {
   try {
@@ -63,6 +64,9 @@ export default async function(req) {
         { error: 'Missing required fields', missing },
         { status: 400 }
       );
+    }
+    if (!isValidPhoneNumber(phone)) {
+      return Response.json({ error: 'Enter a valid clinic phone number (7–15 digits).' }, { status: 400 });
     }
 
     // Validate enum values

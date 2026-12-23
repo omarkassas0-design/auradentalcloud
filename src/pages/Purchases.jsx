@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { clinicApi } from '@/lib/clinicApi';
+import { deleteWithUndo } from '@/lib/undoDelete';
 import { useClinic } from '@/lib/useClinic';
 import { useAuth } from '@/lib/AuthContext';
 import { usePaginatedQuery } from '@/hooks/usePaginatedQuery';
@@ -108,9 +109,7 @@ export default function Purchases() {
   const handleDelete = async (r) => {
     if (!confirm(t('delete_confirm_name').replace('{name}', r.name))) return;
     try {
-      await clinicApi.delete('Purchase', r.id);
-      toast.success(t('deleted_success'));
-      refetch();
+      await deleteWithUndo('Purchase', r, 'Purchase', refetch);
     } catch (e) {
       toast.error(t('failed_to_save') + ': ' + (e.message || ''));
     }

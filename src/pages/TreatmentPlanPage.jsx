@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clinicApi } from '@/lib/clinicApi';
+import { deleteWithUndo } from '@/lib/undoDelete';
 import { useLanguage } from '@/lib/useLanguage';
 import { formatDisplayDate } from '@/lib/dateFormat';
 import { useClinic } from '@/lib/useClinic';
@@ -107,8 +108,9 @@ export default function TreatmentPlanPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => clinicApi.delete('PatientTreatment', id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['patientTreatments'] }); toast.success(t('deleted_success')); },
+    mutationFn: (treatment) => deleteWithUndo('PatientTreatment', treatment, 'Treatment', () =>
+      queryClient.invalidateQueries({ queryKey: ['patientTreatments'] })
+    ),
     onError: (e) => toast.error(t('failed_to_save') + ': ' + e.message),
   });
 
@@ -393,7 +395,7 @@ export default function TreatmentPlanPage() {
                                 </Button>
                                 {!roleIsDoctor(effectiveRole) && (
                                   <Button variant="ghost" size="icon" className="w-7 h-7 text-destructive"
-                                    onClick={() => deleteMutation.mutate(pt.id)} disabled={deleteMutation.isPending}>
+                                    onClick={() => deleteMutation.mutate(pt)} disabled={deleteMutation.isPending}>
                                     <Trash2 className="w-3 h-3" />
                                   </Button>
                                 )}

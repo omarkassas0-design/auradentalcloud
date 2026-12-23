@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clinicApi } from '@/lib/clinicApi';
+import { deleteWithUndo } from '@/lib/undoDelete';
 import { getPatientFileUrl } from '@/lib/patientFileUrlCache';
 import useInView from '@/hooks/useInView';
 import { useLanguage } from '@/lib/useLanguage';
@@ -70,8 +71,9 @@ export default function PatientFiles({ patient }) {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => clinicApi.delete('PatientFile', id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['patientFiles'] }); toast.success(t('file_deleted')); },
+    mutationFn: (file) => deleteWithUndo('PatientFile', file, t('file') || 'Patient file', () =>
+      queryClient.invalidateQueries({ queryKey: ['patientFiles', patient.id] })
+    ),
     onError: (e) => toast.error(t('failed_to_save') + ': ' + e.message),
   });
 
@@ -177,7 +179,7 @@ export default function PatientFiles({ patient }) {
                           <Download className="w-3 h-3" />
                         </Button>
                         {canDelete && (
-                          <Button variant="ghost" size="icon" className="w-6 h-6 text-destructive" onClick={() => deleteMutation.mutate(f.id)} disabled={deleteMutation.isPending}>
+                          <Button variant="ghost" size="icon" className="w-6 h-6 text-destructive" onClick={() => deleteMutation.mutate(f)} disabled={deleteMutation.isPending}>
                             <Trash2 className="w-3 h-3" />
                           </Button>
                         )}

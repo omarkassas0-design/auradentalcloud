@@ -47,7 +47,24 @@ export default function PatientForm({ onSuccess, onCancel }) {
   const { mutate, isPending } = useMutation({
     mutationFn: async () => {
       const clinic_id = await getClinicId(clinic);
-      return clinicApi.create('Patient', { ...form, clinic_id });
+      const optionalText = (value) => {
+        const normalized = String(value ?? '').trim();
+        return normalized || null;
+      };
+      return clinicApi.create('Patient', {
+        ...form,
+        clinic_id,
+        whatsapp_number: optionalText(form.whatsapp_number),
+        patient_source: optionalText(form.patient_source),
+        referring_doctor_id: optionalText(form.referring_doctor_id),
+        referring_doctor_name: optionalText(form.referring_doctor_name),
+        assigned_doctor_id: optionalText(form.assigned_doctor_id),
+        assigned_doctor_name: optionalText(form.assigned_doctor_name),
+        gender: optionalText(form.gender),
+        birth_date: optionalText(form.birth_date),
+        address: optionalText(form.address),
+        notes: optionalText(form.notes),
+      });
     },
     onSuccess: (patient) => {
       queryClient.invalidateQueries({ queryKey: ['patients'] });

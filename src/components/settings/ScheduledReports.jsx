@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clinicApi } from '@/lib/clinicApi';
+import { deleteWithUndo } from '@/lib/undoDelete';
 import { useClinic } from '@/lib/useClinic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -92,11 +93,10 @@ export default function ScheduledReports() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => clinicApi.delete('ScheduledReport', id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['scheduledReports'] });
-      toast.success('Scheduled report deleted');
-    },
+    mutationFn: (report) => deleteWithUndo('ScheduledReport', report, 'Scheduled report', () =>
+      queryClient.invalidateQueries({ queryKey: ['scheduledReports', clinic?.id] })
+    ),
+    onError: (error) => toast.error(error?.message || 'Failed to delete scheduled report'),
   });
 
   const handleSubmit = (e) => {

@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { roleIsClinicAdmin, roleIsSuperAdmin } from '@/lib/permissions';
 import PersonalSettings from '@/components/settings/PersonalSettings';
 import { toast } from 'sonner';
+import { isValidPhoneNumber, isValidEmailAddress } from '@/lib/inputValidation';
 import { Upload } from 'lucide-react';
 
 export default function Settings() {
@@ -63,6 +64,18 @@ export default function Settings() {
   const handleSave = async () => {
     if (!form.name?.trim()) {
       toast.error(t('clinic_name_required'));
+      return;
+    }
+    if (!isValidPhoneNumber(form.phone)) {
+      toast.error(t('invalid_phone_number') || 'Enter a valid clinic phone number (7–15 digits).');
+      return;
+    }
+    if (!isValidPhoneNumber(form.whatsapp_number)) {
+      toast.error(t('invalid_whatsapp_number') || 'Enter a valid WhatsApp number (7–15 digits).');
+      return;
+    }
+    if (!isValidEmailAddress(form.email)) {
+      toast.error(t('invalid_email') || 'Enter a valid email address.');
       return;
     }
     setSaving(true);

@@ -188,11 +188,46 @@ function entityClient(entity) {
   };
 }
 
-async function uploadFile(file, kind, clinicId, patientId) {
+async function compressImageForUpload(file, { preserveQuality = false } = {}) {
+  if (!(file instanceof File) || !file.type.startsWith('image/') || preserveQuality) return file;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 256 * 1024) return file;
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDimension = 2560;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(width, height)
+      : Object.assign(document.createElement('canvas'), { width, height });
+    const context = canvas.getContext('2d');
+    if (!context) { bitmap.close?.(); return file; }
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+
+    const blob = await new Promise((resolve) => {
+      if (canvas instanceof OffscreenCanvas) {
+        canvas.convertToBlob({ type: 'image/webp', quality: 0.82 }).then(resolve).catch(() => resolve(null));
+      } else {
+        canvas.toBlob(resolve, 'image/webp', 0.82);
+      }
+    });
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+    return new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: file.lastModified });
+  } catch {
+    // Compression is best-effort: never block an upload if a browser codec is unavailable.
+    return file;
+  }
+}
+
+async function uploadFile(file, kind, clinicId, patientId, options = {}) {
+  const optimizedFile = await compressImageForUpload(file, options);
   const client = requireSupabase();
   const { data: { session } } = await client.auth.getSession();
   const form = new FormData();
-  form.set('file', file);
+  form.set('file', optimizedFile);
   form.set('kind', kind);
   if (clinicId) form.set('clinic_id', clinicId);
   if (patientId) form.set('patient_id', patientId);
@@ -314,7 +349,7 @@ const auth = {
 
 const integrations = { Core: {
   UploadFile: ({ file, clinic_id }) => uploadFile(file, 'clinic-asset', clinic_id),
-  UploadPrivateFile: ({ file, clinic_id, patient_id }) => uploadFile(file, 'patient-file', clinic_id, patient_id),
+  UploadPrivateFile: ({ file, clinic_id, patient_id, file_type }) => uploadFile(file, 'patient-file', clinic_id, patient_id, { preserveQuality: ['xray', 'panorama', 'cbct', 'periapical', 'bitewing'].includes(file_type) }),
   UploadImportFile: ({ file, clinic_id }) => uploadFile(file, 'import', clinic_id),
 } };
 

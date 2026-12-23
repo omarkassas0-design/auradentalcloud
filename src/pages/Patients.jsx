@@ -224,6 +224,7 @@ export default function Patients() {
             hasMore={hasMore}
             hasPrev={page > 0}
             isLoading={isFetching}
+            pageSizeOptions={[10, 20]}
           />
         </>
       )}

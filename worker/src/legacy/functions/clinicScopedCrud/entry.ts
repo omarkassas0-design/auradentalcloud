@@ -217,6 +217,7 @@ const OPTIONAL_FIELD_DEFAULTS: Record<string, Record<string, any>> = {
     tooth_surfaces: {},
     doctor_commission_percentage: 0,
     doctor_commission_amount: 0,
+    currency: 'USD',
   },
   Payment: {
     doctor_commission_percentage: 0,

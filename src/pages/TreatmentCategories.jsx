@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Pencil, Trash2, Loader2, Tags, AlertTriangle } from 'lucide-react';
+import { Pencil, Trash2, Loader2, Tags, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { clinicApi } from '@/lib/clinicApi';
 import { useClinic } from '@/lib/useClinic';
@@ -62,7 +62,7 @@ export default function TreatmentCategories() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { clinic } = useClinic();
-  const { lang, isRTL } = useLanguage();
+  const { lang } = useLanguage();
   const c = COPY[lang] || COPY.en;
   const [editingCategory, setEditingCategory] = useState(null);
   const [categoryName, setCategoryName] = useState('');
@@ -123,7 +123,7 @@ export default function TreatmentCategories() {
     } catch (error) {
       await refresh();
       toast.error(updated > 0
-        ? c.deletePartial.replace('{count}', String(updated))
+        ? c.renamePartial.replace('{count}', String(updated))
         : c.failed + error.message);
     } finally {
       setIsSaving(false);
@@ -161,8 +161,6 @@ export default function TreatmentCategories() {
         subtitle={c.subtitle}
         showBack
         backPath="/treatments"
-        actionLabel={c.back}
-        onAction={() => navigate('/treatments')}
       />
 
       {isLoading ? (

@@ -19,6 +19,7 @@ export default function ServerPagination({
   hasMore,
   hasPrev,
   isLoading,
+  pageSizeOptions = [10, 20],
 }) {
   const { isRTL } = useLanguage();
   const PrevIcon = isRTL ? ChevronRight : ChevronLeft;
@@ -45,7 +46,7 @@ export default function ServerPagination({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {[10, 20, 50, 100].map(s => (
+              {pageSizeOptions.map(s => (
                 <SelectItem key={s} value={String(s)}>{s}</SelectItem>
               ))}
             </SelectContent>

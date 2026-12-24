@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, Building2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { isValidPhoneNumber } from '@/lib/inputValidation';
 
 const tr = (lang, ar, tr, en) => (lang === 'ar' ? ar : lang === 'tr' ? tr : en);
 
@@ -47,6 +48,9 @@ export default function ClinicSetupForm() {
     if (!form.address.trim()) e.address = tr(lang, 'مطلوب', 'Zorunlu', 'Required');
     if (!form.country.trim()) e.country = tr(lang, 'مطلوب', 'Zorunlu', 'Required');
     if (!form.city.trim()) e.city = tr(lang, 'مطلوب', 'Zorunlu', 'Required');
+    if (!isValidPhoneNumber(form.phone)) {
+      e.phone = tr(lang, 'رقم الهاتف غير صحيح', 'Telefon numarası geçersiz', 'Enter a valid phone number (7–15 digits)');
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };

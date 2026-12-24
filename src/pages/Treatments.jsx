@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 // Sentinel value for the "create a new category" option in the category select.
 const NEW_CATEGORY = '__new_category__';
@@ -7,7 +8,7 @@ import { clinicApi } from '@/lib/clinicApi';
 import { useLanguage } from '@/lib/useLanguage';
 import { useClinic } from '@/lib/useClinic';
 import { useAuth } from '@/lib/AuthContext';
-import { roleIsDoctor } from '@/lib/permissions';
+import { roleIsDoctor, roleIsClinicAdmin } from '@/lib/permissions';
 import { getClinicId } from '@/lib/useClinicId';
 import PageHeader from '@/components/shared/PageHeader';
 import EmptyState from '@/components/shared/EmptyState';
@@ -32,6 +33,7 @@ export default function Treatments() {
   const { t, lang } = useLanguage();
   const { clinic } = useClinic();
   const { effectiveRole } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -53,6 +55,11 @@ export default function Treatments() {
       <PageHeader
         title={t('treatments')}
         subtitle={treatmentCountLabel(treatments.length, lang)}
+        titleAction={roleIsClinicAdmin(effectiveRole) ? (
+          <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={() => navigate('/treatment-categories')} aria-label={lang === 'ar' ? 'إدارة التصنيفات' : lang === 'tr' ? 'Kategorileri yönet' : 'Manage categories'} title={lang === 'ar' ? 'إدارة التصنيفات' : lang === 'tr' ? 'Kategorileri yönet' : 'Manage categories'}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+        ) : null}
         actionLabel={doctorView ? undefined : t('add_treatment')}
         onAction={doctorView ? undefined : () => { setEditing(null); setShowForm(true); }}
       />

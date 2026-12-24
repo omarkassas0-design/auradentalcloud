@@ -38,6 +38,18 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setGoogleLoading(true);
+    try {
+      await appClient.auth.loginWithProvider('google', '/dashboard');
+    } catch (err) {
+      setError(err?.message || t('login_failed'));
+      setGoogleLoading(false);
+    }
+  };
 
   // If already authenticated, redirect to dashboard
   useEffect(() => {
@@ -168,10 +180,11 @@ export default function Login() {
             type="button"
             variant="outline"
             className="h-10 w-full"
-            onClick={() => appClient.auth.loginWithProvider("google", "/dashboard")}
+            onClick={handleGoogleSignIn}
+            disabled={googleLoading}
           >
             <GoogleIcon className="h-5 w-5" />
-            {t("continue_with_google")}
+            {googleLoading ? t("signing_in") : t("continue_with_google")}
           </Button>
 
           <div className="mt-2.5 border-t border-border pt-2.5">

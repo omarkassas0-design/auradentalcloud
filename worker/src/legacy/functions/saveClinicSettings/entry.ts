@@ -11,6 +11,7 @@ import { createClientFromRequest } from '../../../compat/platform-sdk.js';
 import { recordAuthorizedChange } from '../../shared/userSecurity.ts';
 import { resolveRole, getActiveClinicRole } from '../../shared/clinicRoleAssignment.ts';
 import { enforceRateLimit } from '../../shared/rateLimiter.ts';
+import { isValidPhoneNumber, isValidEmailAddress } from '../../shared/inputValidation.ts';
 
 export default async function(req) {
   try {
@@ -44,6 +45,15 @@ export default async function(req) {
 
     if (!name || !name.trim()) {
       return Response.json({ error: 'Clinic name is required' }, { status: 400 });
+    }
+    if (!isValidPhoneNumber(phone)) {
+      return Response.json({ error: 'Enter a valid clinic phone number (7–15 digits).' }, { status: 400 });
+    }
+    if (!isValidPhoneNumber(whatsapp_number)) {
+      return Response.json({ error: 'Enter a valid WhatsApp number (7–15 digits).' }, { status: 400 });
+    }
+    if (!isValidEmailAddress(email)) {
+      return Response.json({ error: 'Enter a valid clinic email address.' }, { status: 400 });
     }
 
     // Only clinic administrators and super admins can manage clinic settings.

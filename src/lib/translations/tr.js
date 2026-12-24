@@ -957,5 +957,8 @@ export const tr = {
   nav_about: "Hakkımızda",
   nav_contact: "İletişim",
   nav_privacy: "Gizlilik",
-  nav_terms: "Koşullar"
+  nav_terms: "Koşullar",
+  invalid_phone_number: "7–15 rakamdan oluşan geçerli bir telefon numarası girin.",
+  invalid_whatsapp_number: "7–15 rakamdan oluşan geçerli bir WhatsApp numarası girin.",
+  invalid_email: "Geçerli bir e-posta adresi girin.",
 };

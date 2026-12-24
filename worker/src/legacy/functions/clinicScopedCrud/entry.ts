@@ -107,6 +107,178 @@ function stripAuditSnapshot(role: string, records: any | any[]): any {
 
 const BUILT_IN = ['id', 'created_date', 'updated_date', 'created_by_id'];
 
+// Only columns known to be nullable in the Supabase schema belong here.
+// Empty form values are converted before they reach Postgres so nullable date,
+// numeric, enum and JSONB columns never receive an invalid empty string.
+const OPTIONAL_FIELDS: Record<string, string[]> = {
+  Appointment: [
+    'end_time', 'treatment_id', 'treatment_name', 'notes',
+    'patient_name', 'doctor_name', 'doctor_color',
+  ],
+  ConsentForm: [
+    'patient_name', 'template_name', 'procedure_name', 'procedure_date',
+    'doctor_id', 'doctor_name', 'patient_signature', 'signed_at',
+  ],
+  Doctor: ['specialty', 'phone', 'calendar_color', 'schedule', 'user_id'],
+  DoctorPayout: ['doctor_name', 'notes', 'period_start', 'period_end'],
+  Expense: ['category', 'notes'],
+  Invoice: [
+    'patient_name', 'doctor_id', 'doctor_name', 'items',
+    'payment_ids', 'payments_snapshot', 'totals', 'notes',
+  ],
+  LabCase: [
+    'patient_name', 'patient_treatment_id', 'patient_treatment_ids',
+    'doctor_id', 'doctor_name', 'lab_name', 'description', 'due_date',
+    'sent_date', 'received_date', 'cost', 'notes', 'attachments',
+    'finalized_at', 'finalized_by', 'finalized_by_name', 'expense_id',
+  ],
+  Laboratory: ['contact_person', 'phone', 'whatsapp', 'email', 'address', 'notes'],
+  Patient: [
+    'whatsapp_number', 'patient_source', 'referring_doctor_id',
+    'referring_doctor_name', 'assigned_doctor_id', 'assigned_doctor_name',
+    'gender', 'birth_date', 'address', 'notes', 'medical_info',
+    'dental_history', 'recall_date', 'recall_interval_months', 'recall_notes', 'last_recall_date',
+  ],
+  PatientFile: ['file_uri', 'file_type', 'before_after_tag', 'associated_treatment_id', 'notes'],
+  PatientTreatment: [
+    'treatment_id', 'description', 'paid_amount', 'discount_value',
+    'tooth_numbers', 'tooth_surfaces', 'doctor_id', 'doctor_name',
+    'treatment_date',
+  ],
+  Payment: [
+    'patient_treatment_id', 'doctor_name', 'payment_date', 'notes',
+  ],
+  Purchase: ['category', 'supplier', 'quantity', 'unit', 'notes'],
+  Staff: [
+    'user_id', 'employee_id', 'phone', 'email', 'address', 'national_id',
+    'department', 'hire_date', 'salary', 'notes',
+  ],
+  Shift: ['employee_name', 'employee_position', 'weekly_off_days', 'notes'],
+  ScheduledReport: ['last_sent_at', 'next_send_at'],
+  MessageLog: [
+    'recipient_name', 'patient_id', 'appointment_id', 'subject',
+    'provider', 'provider_message_id', 'error_code', 'error_message',
+    'sent_at', 'template_variables',
+  ],
+  ReminderLog: ['patient_name', 'message', 'sent_time', 'error_message'],
+  Backup: [
+    'file_size', 'notes', 'record_count', 'external_file_id',
+    'external_patient_file_count', 'is_safety_backup',
+    'patient_file_total', 'patient_file_successful', 'patient_file_failed',
+    'patient_file_skipped', 'patient_file_mappings',
+    'patient_file_failed_details', 'patient_file_skipped_details',
+  ],
+  Treatment: [
+    'category', 'description', 'notes', 'applicable_surfaces',
+    'default_price', 'duration_minutes',
+  ],
+};
+
+// A blank select/input for a column with a database default should omit the
+// column so Postgres can apply the default. Do not write NULL over valid defaults.
+const OPTIONAL_FIELD_DEFAULTS: Record<string, Record<string, any>> = {
+  Appointment: { treatment_room: 1, status: 'scheduled', reminder_sent: false },
+  ConsentForm: { status: 'signed' },
+  Doctor: {
+    commission_percentage: 0,
+    commission_percentage_doctor: 0,
+    commission_percentage_clinic: 0,
+    monthly_salary: 0,
+    salary_currency: 'USD',
+  },
+  DoctorPayout: { currency: 'USD' },
+  Expense: { currency: 'USD' },
+  Invoice: { status: 'active' },
+  LabCase: {
+    patient_treatment_ids: [],
+    patient_price: 0,
+    patient_paid_amount: 0,
+    currency: 'USD',
+    status: 'sent',
+    net_amount: 0,
+    doctor_commission_percentage: 0,
+    doctor_commission_amount: 0,
+    clinic_share: 0,
+    is_finalized: false,
+  },
+  Notification: { read: false },
+  Patient: {
+    whatsapp_opt_in: false,
+    phone_verified: false,
+    recall_status: 'pending',
+    plan_discount_type: 'none',
+    plan_discount_value: 0,
+  },
+  PatientTreatment: {
+    paid_amount: 0,
+    discount_type: 'none',
+    discount_value: 0,
+    status: 'planned',
+    tooth_surfaces: {},
+    doctor_commission_percentage: 0,
+    doctor_commission_amount: 0,
+    currency: 'USD',
+  },
+  Payment: {
+    doctor_commission_percentage: 0,
+    doctor_commission_amount: 0,
+    is_prosthesis: false,
+    prosthesis_cost: 0,
+    net_amount: 0,
+    currency: 'USD',
+    method: 'cash',
+  },
+  Purchase: { quantity: 1, currency: 'USD' },
+  Staff: { status: 'active', salary_currency: 'USD' },
+  Shift: { shift_type: 'morning', break_duration_minutes: 60 },
+  ScheduledReport: { enabled: true },
+  MessageLog: { message_type: 'custom', status: 'pending' },
+  ReminderLog: { status: 'pending' },
+  Backup: {
+    backup_type: 'manual',
+    status: 'pending',
+    external_backup_status: 'pending',
+    external_patient_file_count: 0,
+    is_safety_backup: false,
+    patient_file_total: 0,
+    patient_file_successful: 0,
+    patient_file_failed: 0,
+    patient_file_skipped: 0,
+    patient_file_batch_status: 'pending',
+    patient_file_mappings: [],
+    patient_file_failed_details: [],
+    patient_file_skipped_details: [],
+  },
+  Treatment: { currency: 'USD', status: 'active' },
+};
+
+function normalizeOptionalFields(entity: string, value: any, operation: 'create' | 'update' = 'create'): any {
+  const clean = { ...(value || {}) };
+  const defaults = OPTIONAL_FIELD_DEFAULTS[entity] || {};
+  const normalizeBlank = (field: string) => {
+    if (typeof clean[field] !== 'string' || clean[field].trim() !== '') return;
+    if (Object.prototype.hasOwnProperty.call(defaults, field)) {
+      const fallback = defaults[field];
+      if (operation === 'update') {
+        clean[field] = Array.isArray(fallback)
+          ? [...fallback]
+          : fallback && typeof fallback === 'object'
+            ? { ...fallback }
+            : fallback;
+      } else {
+        // Leave defaults out of INSERT payloads so Postgres applies its default.
+        delete clean[field];
+      }
+    } else {
+      clean[field] = null;
+    }
+  };
+
+  (OPTIONAL_FIELDS[entity] || []).forEach(normalizeBlank);
+  Object.keys(defaults).forEach(normalizeBlank);
+  return clean;
+}
+
 /**
  * Fields OWNED BY THE SERVER for an entity — computed by dedicated backend
  * logic (e.g. savePayment) and NEVER accepted from a client through this
@@ -268,7 +440,7 @@ export default async function(req) {
       if (!canPerform(role, entity, 'write')) {
         return Response.json({ error: 'Forbidden — insufficient permissions' }, { status: 403 });
       }
-      const clean = stripServerOwned(entity, { ...(record || {}) });
+      const clean = normalizeOptionalFields(entity, stripServerOwned(entity, { ...(record || {}) }));
       BUILT_IN.forEach(f => delete clean[f]);
       delete clean.clinic_id; // never trust client
       clean.clinic_id = clinicId;
@@ -288,7 +460,7 @@ export default async function(req) {
       }
       const records = Array.isArray(record) ? record : [];
       const clean = records.map((r) => {
-        const c = stripServerOwned(entity, { ...(r || {}) });
+        const c = normalizeOptionalFields(entity, stripServerOwned(entity, { ...(r || {}) }));
         BUILT_IN.forEach(f => delete c[f]);
         delete c.clinic_id; // never trust client
         c.clinic_id = clinicId;
@@ -329,7 +501,7 @@ export default async function(req) {
       if (!existing || existing.clinic_id !== clinicId) {
         return Response.json({ error: 'Not found' }, { status: 404 });
       }
-      const clean = stripServerOwned(entity, { ...(patch || {}) });
+      const clean = normalizeOptionalFields(entity, stripServerOwned(entity, { ...(patch || {}) }), 'update');
       BUILT_IN.forEach(f => delete clean[f]);
       delete clean.clinic_id; // never allow moving a record to another clinic
       if (entity === 'Invoice' &&

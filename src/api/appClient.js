@@ -59,14 +59,23 @@ function applySort(query, sort) {
 async function invokeFunction(name, payload = {}) {
   const client = requireSupabase();
   const { data: { session } } = await client.auth.getSession();
-  const response = await fetch(`/api/functions/${encodeURIComponent(name)}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-    },
-    body: JSON.stringify(payload),
-  });
+  let response;
+  try {
+    response = await fetch(`/api/functions/${encodeURIComponent(name)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (networkError) {
+    const message = networkError?.message || 'Network request failed';
+    throw new Error(
+      `Cannot reach the AuraDental API for "${name}" at ${window.location.origin}/api/functions/${encodeURIComponent(name)}. ` +
+      `Make sure the Cloudflare Worker is serving the app and API routes on this same origin. Original error: ${message}`
+    );
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = Object.assign(new Error(data.error || data.detail || `Request failed (${response.status}).`), {
@@ -179,11 +188,46 @@ function entityClient(entity) {
   };
 }
 
-async function uploadFile(file, kind, clinicId, patientId) {
+async function compressImageForUpload(file, { preserveQuality = false } = {}) {
+  if (!(file instanceof File) || !file.type.startsWith('image/') || preserveQuality) return file;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 256 * 1024) return file;
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDimension = 2560;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(width, height)
+      : Object.assign(document.createElement('canvas'), { width, height });
+    const context = canvas.getContext('2d');
+    if (!context) { bitmap.close?.(); return file; }
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+
+    const blob = await new Promise((resolve) => {
+      if (typeof OffscreenCanvas !== 'undefined' && canvas instanceof OffscreenCanvas) {
+        canvas.convertToBlob({ type: 'image/webp', quality: 0.82 }).then(resolve).catch(() => resolve(null));
+      } else {
+        canvas.toBlob(resolve, 'image/webp', 0.82);
+      }
+    });
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+    return new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: file.lastModified });
+  } catch {
+    // Compression is best-effort: never block an upload if a browser codec is unavailable.
+    return file;
+  }
+}
+
+async function uploadFile(file, kind, clinicId, patientId, options = {}) {
+  const optimizedFile = await compressImageForUpload(file, options);
   const client = requireSupabase();
   const { data: { session } } = await client.auth.getSession();
   const form = new FormData();
-  form.set('file', file);
+  form.set('file', optimizedFile);
   form.set('kind', kind);
   if (clinicId) form.set('clinic_id', clinicId);
   if (patientId) form.set('patient_id', patientId);
@@ -219,13 +263,36 @@ const auth = {
     return { ...data, access_token: data.session?.access_token, refresh_token: data.session?.refresh_token };
   },
   async loginWithProvider(provider, returnTo = '/') {
-    const target = new URL(returnTo || '/', window.location.origin);
-    const redirectTo = target.origin === window.location.origin && !target.pathname.startsWith('//') && !target.pathname.includes('\\')
-      ? target.href
-      : `${window.location.origin}/`;
+    // Use VITE_APP_URL for installed/local clients so OAuth never returns to a
+    // stopped localhost development server. On a deployed domain, same-origin
+    // remains the default and no extra setting is needed.
+    const rawAppUrl = String(import.meta.env.VITE_APP_URL || '').trim();
+    const configuredAppUrl = rawAppUrl && !/^https?:\/\/YOUR_/i.test(rawAppUrl) ? rawAppUrl : '';
+    const currentUrl = new URL(window.location.origin);
+    const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(currentUrl.hostname);
+    if (isLocalHost && !configuredAppUrl) {
+      throw new Error('Google sign-in is being opened from localhost. Set VITE_APP_URL to the real deployed AuraDental Cloud URL in Cloudflare Build variables, rebuild, and allow the same URL in Supabase Auth Redirect URLs.');
+    }
+    let appBase;
+    try {
+      appBase = configuredAppUrl ? new URL(configuredAppUrl) : currentUrl;
+    } catch {
+      throw new Error('VITE_APP_URL is not a valid URL. Use the full HTTPS AuraDental Cloud URL.');
+    }
+    if (appBase.protocol !== 'https:' && !['localhost', '127.0.0.1', '::1'].includes(appBase.hostname)) {
+      throw new Error('VITE_APP_URL must use HTTPS.');
+    }
+    const target = new URL(returnTo || '/', appBase);
+    const safePath = target.origin === appBase.origin && !target.pathname.startsWith('//') && !target.pathname.includes('\\')
+      ? `${target.pathname}${target.search}${target.hash}`
+      : '/';
+    const redirectTo = new URL(safePath, appBase).href;
     const { data, error } = await requireSupabase().auth.signInWithOAuth({
       provider,
-      options: { redirectTo },
+      options: {
+        redirectTo,
+        queryParams: { prompt: 'select_account' },
+      },
     });
     if (error) throw error;
     return data;
@@ -282,7 +349,7 @@ const auth = {
 
 const integrations = { Core: {
   UploadFile: ({ file, clinic_id }) => uploadFile(file, 'clinic-asset', clinic_id),
-  UploadPrivateFile: ({ file, clinic_id, patient_id }) => uploadFile(file, 'patient-file', clinic_id, patient_id),
+  UploadPrivateFile: ({ file, clinic_id, patient_id, file_type }) => uploadFile(file, 'patient-file', clinic_id, patient_id, { preserveQuality: ['xray', 'panorama', 'cbct', 'periapical', 'bitewing'].includes(file_type) }),
   UploadImportFile: ({ file, clinic_id }) => uploadFile(file, 'import', clinic_id),
 } };
 

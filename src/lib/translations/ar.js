@@ -957,5 +957,8 @@ export const ar = {
   nav_about: "من نحن",
   nav_contact: "اتصل بنا",
   nav_privacy: "الخصوصية",
-  nav_terms: "الشروط"
+  nav_terms: "الشروط",
+  invalid_phone_number: "أدخل رقم هاتف صحيحاً يتكون من 7 إلى 15 رقماً.",
+  invalid_whatsapp_number: "أدخل رقم واتساب صحيحاً يتكون من 7 إلى 15 رقماً.",
+  invalid_email: "أدخل بريداً إلكترونياً صالحاً.",
 };

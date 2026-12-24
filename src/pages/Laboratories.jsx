@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { appClient } from '@/api/appClient';
 import { clinicApi } from '@/lib/clinicApi';
+import { deleteWithUndo } from '@/lib/undoDelete';
 import { useClinic } from '@/lib/useClinic';
 import { useLanguage } from '@/lib/useLanguage';
 import { getClinicId } from '@/lib/useClinicId';
@@ -77,8 +78,9 @@ export default function Laboratories() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => clinicApi.delete('Laboratory', id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['paginatedLabs'] }); toast.success(t('deleted_success')); },
+    mutationFn: (lab) => deleteWithUndo('Laboratory', lab, 'Laboratory', () =>
+      queryClient.invalidateQueries({ queryKey: ['paginatedLabs'] })
+    ),
     onError: (e) => toast.error(t('failed_to_save') + ': ' + (e?.message || '')),
   });
 
@@ -132,7 +134,7 @@ export default function Laboratories() {
                       </a>
                       )}
                       {canManage && <Button size="sm" variant="outline" onClick={() => openEdit(lab)}><Pencil className="w-3.5 h-3.5 mr-1" />{t('edit')}</Button>}
-                  {canDelete && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteMutation.mutate(lab.id)}><Trash2 className="w-3.5 h-3.5" /></Button>}
+                  {canDelete && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteMutation.mutate(lab)}><Trash2 className="w-3.5 h-3.5" /></Button>}
                 </div>
               </motion.div>
             ))}

@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { roleIsReadOnly } from '@/lib/permissions';
 import BackButton from '@/components/shared/BackButton';
 
-export default function PageHeader({ title, subtitle, actionLabel, onAction, showBack = true, backPath }) {
+export default function PageHeader({ title, subtitle, titleAction, actionLabel, onAction, showBack = true, backPath }) {
   const { effectiveRole } = useAuth();
   // Read-only roles (doctor) never get a create action, on any page.
   const showAction = actionLabel && onAction && !roleIsReadOnly(effectiveRole);
@@ -15,7 +15,10 @@ export default function PageHeader({ title, subtitle, actionLabel, onAction, sho
       <div className="flex min-w-0 items-center gap-3">
         {showBack && <BackButton fallbackPath={backPath} />}
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl leading-snug font-bold text-foreground break-words">{title}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl leading-snug font-bold text-foreground break-words">{title}</h1>
+            {titleAction}
+          </div>
           {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
       </div>

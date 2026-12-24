@@ -212,23 +212,34 @@ function DoctorFormDialog({ open, onClose, editing, clinic }) {
       // Compensation fields are saved exclusively via the saveDoctorCompensation
       // backend function (clinic_admin only). Strip them from the main save so
       // non-clinic_admin users can never write commission or salary.
-      const { commission_percentage, commission_percentage_doctor, commission_percentage_clinic, monthly_salary, salary_currency, ...doctorData } = data;
+      const { commission_percentage, commission_percentage_doctor, commission_percentage_clinic, monthly_salary, salary_currency, ...doctorDataRaw } = data;
+      // Optional doctor profile fields should be SQL NULL, not empty strings.
+      const doctorData = {
+        ...doctorDataRaw,
+        specialty: doctorDataRaw.specialty?.trim() || null,
+        phone: doctorDataRaw.phone?.trim() || null,
+      };
 
       // --- Edit existing doctor (unchanged flow) ---
       if (editing) {
         if (!data.name?.trim()) throw new Error('Name is required');
         const savedDoctor = await clinicApi.update('Doctor', editing.id, doctorData);
+        let compensationWarning = '';
         if (canManageCompensation) {
-          await appClient.functions.invoke('saveDoctorCompensation', {
-            doctor_id: savedDoctor.id,
-            commission_percentage: Number(commission_percentage) || 0,
-            commission_percentage_doctor: Number(commission_percentage_doctor) || 0,
-            commission_percentage_clinic: Number(commission_percentage_clinic) || 0,
-            monthly_salary: Number(monthly_salary) || 0,
-            salary_currency: salary_currency || 'USD',
-          });
+          try {
+            await appClient.functions.invoke('saveDoctorCompensation', {
+              doctor_id: savedDoctor.id,
+              commission_percentage: Number(commission_percentage) || 0,
+              commission_percentage_doctor: Number(commission_percentage_doctor) || 0,
+              commission_percentage_clinic: Number(commission_percentage_clinic) || 0,
+              monthly_salary: Number(monthly_salary) || 0,
+              salary_currency: salary_currency || 'USD',
+            });
+          } catch (error) {
+            compensationWarning = error?.message || 'Compensation settings could not be saved.';
+          }
         }
-        return savedDoctor;
+        return { doctor: savedDoctor, compensationWarning };
       }
 
       // --- Link existing doctor account ---
@@ -247,30 +258,39 @@ function DoctorFormDialog({ open, onClose, editing, clinic }) {
             commission_percentage_clinic: Number(commission_percentage_clinic) || 0,
           },
         });
-        return res.data.doctor;
+        return { doctor: res.data.doctor, compensationWarning: '' };
       }
 
       // --- New doctor (unchanged flow) ---
       if (!data.name?.trim()) throw new Error('Name is required');
       const clinicId = await getClinicId(clinic);
       const savedDoctor = await clinicApi.create('Doctor', { ...doctorData, clinic_id: clinicId });
+      let compensationWarning = '';
       if (canManageCompensation) {
-        await appClient.functions.invoke('saveDoctorCompensation', {
-          doctor_id: savedDoctor.id,
-          commission_percentage: Number(commission_percentage) || 0,
-          commission_percentage_doctor: Number(commission_percentage_doctor) || 0,
-          commission_percentage_clinic: Number(commission_percentage_clinic) || 0,
-          monthly_salary: Number(monthly_salary) || 0,
-          salary_currency: salary_currency || 'USD',
-        });
+        try {
+          await appClient.functions.invoke('saveDoctorCompensation', {
+            doctor_id: savedDoctor.id,
+            commission_percentage: Number(commission_percentage) || 0,
+            commission_percentage_doctor: Number(commission_percentage_doctor) || 0,
+            commission_percentage_clinic: Number(commission_percentage_clinic) || 0,
+            monthly_salary: Number(monthly_salary) || 0,
+            salary_currency: salary_currency || 'USD',
+          });
+        } catch (error) {
+          compensationWarning = error?.message || 'Compensation settings could not be saved.';
+        }
       }
-      return savedDoctor;
+      return { doctor: savedDoctor, compensationWarning };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['paginatedDoctors'] });
       queryClient.invalidateQueries({ queryKey: ['eligibleDoctors'] });
       queryClient.invalidateQueries({ queryKey: ['auditLog'] });
-      toast.success(editing ? t('updated_success') : t('created_success'));
+      if (result?.compensationWarning) {
+        toast.warning(`${editing ? 'Doctor profile updated' : 'Doctor created'}, but compensation was not saved: ${result.compensationWarning}`);
+      } else {
+        toast.success(editing ? t('updated_success') : t('created_success'));
+      }
       onClose();
     },
     onError: (e) => toast.error(t('failed_to_save') + ': ' + (e.message || '')),

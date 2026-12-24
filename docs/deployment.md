@@ -9,7 +9,7 @@
 
 ## Local setup
 
-1. Copy `.env.example` to `.env.local` and set only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Vite. Do not put service-role or provider secrets in any `VITE_` variable.
+1. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Vite. Set `VITE_APP_URL` to the real HTTPS production app URL in Cloudflare **Build variables** when the installed app can be opened from localhost; do not set it to the example placeholder. This ensures Google OAuth returns to the deployed app instead of a stopped local server. Set Supabase Auth **Site URL** to the canonical production origin and add the same origin (plus any required callback paths) under **Redirect URLs**. Never put service-role or provider secrets in any `VITE_` variable.
 2. Install dependencies with `npm install`.
 3. Run `npm run dev:vite` for the frontend alone. For Worker routes and asset binding, build and run Wrangler with `npm run build` followed by `npx wrangler dev`.
 

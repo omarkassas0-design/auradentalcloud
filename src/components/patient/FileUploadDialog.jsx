@@ -60,7 +60,7 @@ export default function FileUploadDialog({ open, onClose, patient, clinic, prese
     mutationFn: async () => {
       if (!selectedFile) throw new Error('No file selected');
       setUploading(true);
-      const { file_uri } = await appClient.integrations.Core.UploadPrivateFile({ file: selectedFile, clinic_id: clinic.id, patient_id: patient.id });
+      const { file_uri } = await appClient.integrations.Core.UploadPrivateFile({ file: selectedFile, clinic_id: clinic.id, patient_id: patient.id, file_type: fileType });
       return clinicApi.create('PatientFile', {
         clinic_id: clinic.id,
         patient_id: patient.id,

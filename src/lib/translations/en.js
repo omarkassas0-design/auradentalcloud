@@ -957,5 +957,8 @@ export const en = {
   nav_about: "About",
   nav_contact: "Contact",
   nav_privacy: "Privacy",
-  nav_terms: "Terms"
+  nav_terms: "Terms",
+  invalid_phone_number: "Enter a valid phone number (7–15 digits).",
+  invalid_whatsapp_number: "Enter a valid WhatsApp number (7–15 digits).",
+  invalid_email: "Enter a valid email address.",
 };

@@ -40,6 +40,7 @@ const AddPatient = lazy(() => import('@/pages/AddPatient'));
 const PatientProfile = lazy(() => import('@/pages/PatientProfile'));
 const Doctors = lazy(() => import('@/pages/Doctors'));
 const Treatments = lazy(() => import('@/pages/Treatments'));
+const TreatmentCategories = lazy(() => import('@/pages/TreatmentCategories'));
 const Appointments = lazy(() => import('@/pages/Appointments'));
 const Payments = lazy(() => import('@/pages/Payments'));
 const Reports = lazy(() => import('@/pages/Reports'));
@@ -174,6 +175,7 @@ const AuthenticatedApp = () => {
             <Route path="/patients/:id" element={<PatientProfile />} />
             <Route path="/doctors" element={<Doctors />} />
             <Route path="/treatments" element={<Treatments />} />
+            <Route path="/treatment-categories" element={<RoleRoute mode="admin"><TreatmentCategories /></RoleRoute>} />
             <Route path="/appointments" element={<Appointments />} />
             <Route
               path="/payments"

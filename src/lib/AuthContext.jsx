@@ -150,7 +150,7 @@ export const AuthProvider = ({ children }) => {
           setAuthError({ type: 'account_suspended' });
           return;
         }
-        if (account_status === 'not_subscribed') {
+        if (account_status === 'not_subscribed' || account_status === 'clinic_trial_ended' || account_status === 'clinic_subscription_inactive') {
           applyAuthState(meUser, role);
           setIsAuthenticated(false);
           setAuthError({ type: 'trial_ended' });
@@ -221,7 +221,7 @@ export const AuthProvider = ({ children }) => {
         // Account status changed mid-session (Super Admin suspended the user
         // or trial ended) — re-run checkUserAuth to show the persistent status
         // screen and block access immediately.
-        if (!failed && (account_status === 'pending' || account_status === 'not_subscribed')) {
+        if (!failed && (account_status === 'pending' || account_status === 'not_subscribed' || account_status === 'clinic_trial_ended' || account_status === 'clinic_subscription_inactive')) {
           checkUserAuth();
           return;
         }

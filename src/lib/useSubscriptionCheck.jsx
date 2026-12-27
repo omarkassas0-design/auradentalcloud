@@ -7,7 +7,7 @@ export function useSubscriptionCheck() {
     if (!clinic) return false;
     if (clinic.subscription_status === 'active') return true;
     if (clinic.subscription_status === 'trial') {
-      return !clinic.trial_ends_at || new Date(clinic.trial_ends_at) >= new Date();
+      return !!clinic.trial_ends_at && Date.parse(clinic.trial_ends_at) > Date.now();
     }
     return false;
   };
@@ -15,8 +15,8 @@ export function useSubscriptionCheck() {
   const isExpired = () => {
     if (!clinic) return false;
     if (clinic.subscription_status === 'expired' || clinic.subscription_status === 'suspended') return true;
-    if (clinic.subscription_status === 'trial' && clinic.trial_ends_at) {
-      return new Date(clinic.trial_ends_at) < new Date();
+    if (clinic.subscription_status === 'trial') {
+      return !clinic.trial_ends_at || Date.parse(clinic.trial_ends_at) <= Date.now();
     }
     return false;
   };

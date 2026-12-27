@@ -50,6 +50,13 @@ export default function AppLayout() {
       />
       <main className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
         <TopBar onMenuClick={() => setMobileOpen(true)} />
+        {!loading && clinic?.subscription_status === 'trial' && clinic.trial_ends_at && Date.parse(clinic.trial_ends_at) > Date.now() && (
+          <div className="border-b border-sky-200 bg-sky-50 px-4 py-2 text-center text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200" dir={isRTL ? 'rtl' : 'ltr'}>
+            {isRTL
+              ? `الفترة التجريبية المجانية: متبقي ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} يوم`
+              : `Free trial: ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} days remaining`}
+          </div>
+        )}
         {!loading && !clinic && effectiveRole !== 'super_admin' && (
           <div className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-700 px-4 py-2 flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />

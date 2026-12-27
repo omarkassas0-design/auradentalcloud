@@ -42,6 +42,19 @@ export default async function(req) {
       const assignment = await getActiveClinicRole(svc, user.id);
       clinicId = assignment?.clinic_id || null;
       accountStatus = assignment?.status || 'active';
+      if (clinicId) {
+        const clinic = await svc.entities.Clinic.get(clinicId);
+        if (!clinic || clinic.is_deleted || clinic.deletion_status === 'soft_deleted') {
+          return Response.json({ error: 'Clinic is unavailable.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+        }
+        if (clinic.subscription_status === 'expired' ||
+            (clinic.subscription_status === 'trial' &&
+             (!clinic.trial_ends_at || Date.parse(clinic.trial_ends_at) <= Date.now()))) {
+          accountStatus = 'clinic_trial_ended';
+        } else if (!['active', 'trial'].includes(clinic.subscription_status || 'active')) {
+          accountStatus = 'clinic_subscription_inactive';
+        }
+      }
     }
 
     return Response.json({ role, clinic_id: clinicId, user_id: user.id, account_status: accountStatus });

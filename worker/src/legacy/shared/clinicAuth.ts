@@ -109,6 +109,24 @@ export async function getAuthenticatedClinicUser(req, overrideClinicId) {
     if (!clinic || clinic.is_deleted || clinic.deletion_status === 'soft_deleted') {
       return { error: Response.json({ error: 'Clinic is deleted' }, { status: 403 }), user: null, base44: null, clinicId: null };
     }
+
+    // Subscription is a clinic-level entitlement shared by every clinic member.
+    // Evaluate against the database timestamp on every protected request; never
+    // trust a browser countdown or a client-supplied subscription value.
+    if (clinic.subscription_status === 'expired' ||
+        (clinic.subscription_status === 'trial' &&
+         (!clinic.trial_ends_at || Date.parse(clinic.trial_ends_at) <= Date.now()))) {
+      return {
+        error: Response.json({
+          error: 'Clinic free trial has ended. Contact AuraDental Cloud to activate access.',
+          code: 'clinic_trial_ended',
+        }, { status: 403, headers: { 'Cache-Control': 'no-store' } }),
+        user: null, base44: null, clinicId: null,
+      };
+    }
+    if (!['active', 'trial'].includes(clinic.subscription_status || 'active')) {
+      return { error: Response.json({ error: 'Clinic subscription is not active.', code: 'clinic_subscription_inactive' }, { status: 403 }), user: null, base44: null, clinicId: null };
+    }
     svc.setClinicScope(clinicId);
     return { error: null, user, base44, clinicId, authoritativeRole, clinic };
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, CreditCard, Phone, Mail, LogOut } from 'lucide-react';
+import { ShieldAlert, CreditCard, Phone, Mail, LogOut, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useLanguage } from '@/lib/useLanguage';
 
@@ -48,6 +48,15 @@ export default function AccountStatusScreen({ type }) {
                   <Mail className="w-4 h-4 text-primary" />
                 </span>
                 <span className="font-medium" dir="ltr">{CONTACT_EMAIL}</span>
+              </a>
+              <a
+                href="https://wa.me/963930478389?text=Hello%2C%20I%20would%20like%20to%20activate%20my%20AuraDental%20Cloud%20clinic."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 py-3 font-semibold text-white hover:opacity-90 transition-opacity"
+              >
+                <MessageCircle className="w-4 h-4" />
+                {lang === 'ar' ? 'تواصل معنا عبر واتساب لتفعيل العيادة' : lang === 'tr' ? 'Kliniği etkinleştirmek için WhatsApp ile iletişime geçin' : 'Contact us on WhatsApp to activate your clinic'}
               </a>
             </div>
           </div>

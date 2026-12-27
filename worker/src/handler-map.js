@@ -27,6 +27,7 @@ import handler25 from './legacy/functions/getPatientsForExport/entry.ts';
 import handler26 from './legacy/functions/getReportsStats/entry.ts';
 import handler27 from './legacy/functions/getSuperAdminStats/entry.ts';
 import handler28 from './legacy/functions/getSuperAdminUsers/entry.ts';
+import handler53 from './legacy/functions/manageClinicSubscription/entry.ts';
 import handler29 from './legacy/functions/linkExistingDoctor/entry.ts';
 import handler30 from './legacy/functions/linkExistingReceptionist/entry.ts';
 import handler31 from './legacy/functions/loadUserClinic/entry.ts';
@@ -82,6 +83,7 @@ export const handlers = {
   "getReportsStats": handler26,
   "getSuperAdminStats": handler27,
   "getSuperAdminUsers": handler28,
+  "manageClinicSubscription": handler53,
   "linkExistingDoctor": handler29,
   "linkExistingReceptionist": handler30,
   "loadUserClinic": handler31,

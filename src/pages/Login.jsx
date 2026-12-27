@@ -108,6 +108,10 @@ export default function Login() {
           <div className="mb-1.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl gradient-primary shadow-lg">
             <Stethoscope className="h-5 w-5 text-white" />
           </div>
+          <div className="mb-2 flex flex-col items-center">
+            <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Powered by</span>
+            <img src="/assets/novex-studio-logo.svg" alt="NOVEX Studio" className="mt-0.5 h-7 w-auto max-w-[112px] object-contain" />
+          </div>
           <h1 className="text-xl font-bold leading-tight text-foreground">{t("login_welcome")}</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">{t("login_subtitle")}</p>
         </div>
@@ -235,7 +239,11 @@ export default function Login() {
           <Link to="/terms" className="hover:text-foreground hover:underline">{t("nav_terms")}</Link>
         </nav>
 
-        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+        <div className="mt-2 flex flex-col items-center">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Powered by</span>
+          <img src="/assets/novex-studio-logo.svg" alt="NOVEX Studio" className="mt-0.5 h-8 w-auto max-w-[126px] object-contain" />
+        </div>
+        <p className="mt-1 text-center text-[11px] text-muted-foreground">
           © {new Date().getFullYear()} AuraDental Cloud. {t("all_rights_reserved")}
         </p>
       </div>

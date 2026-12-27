@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 300" role="img" aria-labelledby="title">
 <title id="title">NOVEX Studio</title>
 <defs><linearGradient id="novexBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11c5e8"/><stop offset=".48" stop-color="#0879ed"/><stop offset="1" stop-color="#173bc9"/></linearGradient></defs>
-<!-- One continuous ribbon forming a single stylised N -->
+<!-- One large blue N symbol on the left -->
 <path fill="url(#novexBlue)" d="M12 276 126 78C158 22 230 19 265 72l82 122 95-165h111L438 245c-32 56-103 61-142 7l-81-113-96 137z"/>
-<text x="540" y="174" fill="#071b49" font-family="Arial,Helvetica,sans-serif" font-size="154" font-weight="800" letter-spacing="1">NOVEX</text>
+<!-- OVEX only: the N is the blue symbol, not repeated in the wordmark -->
+<text x="540" y="174" fill="#071b49" font-family="Arial,Helvetica,sans-serif" font-size="154" font-weight="800" letter-spacing="1">OVEX</text>
 <text x="548" y="260" fill="#0878ed" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="700" letter-spacing="34">STUDIO</text>
 </svg>

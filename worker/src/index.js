@@ -1,9 +1,41 @@
 import { bindEnvironment } from './compat/environment.js';
 import { createClientFromRequest, uploadForAuthenticatedUser } from './compat/platform-sdk.js';
 import { handlers } from './handler-map.js';
+import { resolveRole, getActiveClinicRole } from './legacy/shared/clinicRoleAssignment.ts';
 
 function jsonError(message, status = 500) {
   return Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+async function enforceClinicSubscription(request) {
+  const base44 = createClientFromRequest(request);
+  const user = await base44.auth.me();
+  if (!user?.id) return null;
+
+  const svc = base44.asServiceRole;
+  const role = await resolveRole(svc, user);
+  if (!role || role === 'super_admin') return null;
+
+  const assignment = await getActiveClinicRole(svc, user.id);
+  if (!assignment?.clinic_id) {
+    return jsonError('No active clinic assignment.', 403);
+  }
+
+  const clinic = await svc.entities.Clinic.get(assignment.clinic_id);
+  if (!clinic || clinic.is_deleted || clinic.deletion_status === 'soft_deleted') {
+    return jsonError('Clinic is unavailable.', 403);
+  }
+
+  const status = clinic.subscription_status || 'active';
+  const trialEnded = status === 'trial' &&
+    (!clinic.trial_ends_at || Date.parse(clinic.trial_ends_at) <= Date.now());
+  if (status === 'expired' || trialEnded || !['active', 'trial'].includes(status)) {
+    return Response.json({
+      error: 'Clinic access is unavailable because its free trial has ended or its subscription is inactive.',
+      code: 'clinic_subscription_inactive',
+    }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+  return null;
 }
 
 async function dispatchFunction(request, env) {
@@ -16,6 +48,13 @@ async function dispatchFunction(request, env) {
     const auth = await createClientFromRequest(request).auth.me();
     if (auth?.mfa_required) {
       return Response.json({ error: 'Complete multi-factor authentication before continuing.', code: 'mfa_required' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
+    // Central entitlement gate protects every authenticated clinic API,
+    // including handlers that do not call getAuthenticatedClinicUser().
+    // Keep role resolution available so the frontend can show the expired-trial screen.
+    if (name !== 'getCurrentUserRole') {
+      const subscriptionError = await enforceClinicSubscription(request);
+      if (subscriptionError) return subscriptionError;
     }
     const response = await handler(request);
     if (!(response instanceof Response)) return jsonError('Backend function returned an invalid response.');

@@ -107,6 +107,36 @@ export default function ManageUsersDialog({ open, onOpenChange, clinics, onSucce
     assignMutation.mutate({ userId: user.id, clinicId, role, status: newStatus, changeType: 'status' });
   };
 
+  const subscriptionMutation = useMutation({
+    mutationFn: async ({ clinicId, action }) => {
+      const res = await appClient.functions.invoke('manageClinicSubscription', {
+        clinic_id: clinicId, action,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success('Clinic subscription updated.');
+      queryClient.invalidateQueries({ queryKey: ['superAdminUsers'] });
+      queryClient.invalidateQueries({ queryKey: ['superAdminStats'] });
+      onSuccess?.();
+    },
+    onError: (e) => toast.error(e?.message || 'Failed to update clinic subscription'),
+  });
+
+  const handleSubscriptionChange = (user, value) => {
+    if (!user.clinic_id) return;
+    const action = value === 'trial'
+      ? 'start_trial'
+      : value === 'expired'
+        ? 'end_trial'
+        : 'activate';
+    if (value === 'trial' && user.trial_started_at) {
+      toast.error('This clinic has already used its 14-day free trial.');
+      return;
+    }
+    subscriptionMutation.mutate({ clinicId: user.clinic_id, action });
+  };
+
   const handleClinicSave = (user) => {
     const newValue = (pendingClinics[user.id] || '').trim();
     const currentValue = user.clinic_id || '';
@@ -169,7 +199,7 @@ export default function ManageUsersDialog({ open, onOpenChange, clinics, onSucce
             User Management
           </DialogTitle>
           <DialogDescription>
-            Assign clinic roles and account status to users. Status controls access: Active (normal), Pending (suspended — user is logged out), Not Subscribed (trial ended — user is logged out).
+            Assign clinic roles and manage clinic subscriptions. Free Trial lasts 14 days per clinic and is shared by all clinic members.
           </DialogDescription>
         </DialogHeader>
 
@@ -249,6 +279,31 @@ export default function ManageUsersDialog({ open, onOpenChange, clinics, onSucce
                           ))}
                         </SelectContent>
                       </Select>
+                    )}
+
+                    {u.clinic_id && (
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[10px] text-muted-foreground">Clinic subscription</span>
+                        <Select
+                          value={u.subscription_status === 'trial' && u.trial_ends_at && Date.parse(u.trial_ends_at) <= Date.now() ? 'expired' : (u.subscription_status || 'active')}
+                          onValueChange={(v) => handleSubscriptionChange(u, v)}
+                          disabled={subscriptionMutation.isPending}
+                        >
+                          <SelectTrigger className="w-36 h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="trial" disabled={!!u.trial_started_at}>Free Trial (14 days)</SelectItem>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="expired" disabled={u.subscription_status !== 'trial'}>End of Free Trial</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {u.subscription_status === 'trial' && u.trial_ends_at && (
+                          <span className="text-[10px] text-muted-foreground">
+                            {Math.max(0, Math.ceil((Date.parse(u.trial_ends_at) - Date.now()) / 86400000))} days left
+                          </span>
+                        )}
+                      </div>
                     )}
 
                     {isMutating && (

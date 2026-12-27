@@ -40,6 +40,20 @@ export default async function(req) {
       }
     } catch (_) { /* best-effort enrichment */ }
 
+    // Fetch clinic subscription metadata once per clinic for the Super Admin UI.
+    const clinicSubscriptionMap = new Map();
+    for (const clinicId of new Set([...activeCraMap.values()].map((c) => c.clinic_id).filter(Boolean))) {
+      try {
+        const clinic = await svc.entities.Clinic.get(clinicId);
+        if (clinic) clinicSubscriptionMap.set(clinicId, {
+          subscription_status: clinic.subscription_status || 'active',
+          trial_started_at: clinic.trial_started_at || null,
+          trial_ends_at: clinic.trial_ends_at || null,
+          trial_ended_at: clinic.trial_ended_at || null,
+        });
+      } catch (_) { /* fail closed in subscription action endpoint */ }
+    }
+
     // Fetch soft-deleted users (in Recycle Bin) — used to mark users and
     // populate the deletedUsers array for the Recycle Bin dialog.
     const deletedUserMap = new Map(); // user_id → DeletedUser record
@@ -88,6 +102,7 @@ export default async function(req) {
           role: activeCra.role,
           clinic_id: activeCra.clinic_id,
           status: activeCra.status || 'active',
+          ...(clinicSubscriptionMap.get(activeCra.clinic_id) || { subscription_status: 'unknown' }),
           signup_status: u.signup_status || null,
           is_deleted: !!deletedInfo,
           deleted_at: deletedInfo?.deleted_at || null,

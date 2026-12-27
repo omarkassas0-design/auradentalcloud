@@ -14,7 +14,7 @@ import ClinicSetupGuard from '@/components/clinic/ClinicSetupGuard';
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isRTL } = useLanguage();
+  const { isRTL, lang } = useLanguage();
   const { clinic, loading } = useClinic();
   const { user, effectiveRole } = useAuth();
   const { isManaging } = useSuperAdmin();
@@ -54,7 +54,9 @@ export default function AppLayout() {
           <div className="border-b border-sky-200 bg-sky-50 px-4 py-2 text-center text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200" dir={isRTL ? 'rtl' : 'ltr'}>
             {isRTL
               ? `الفترة التجريبية المجانية: متبقي ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} يوم`
-              : `Free trial: ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} days remaining`}
+              : lang === 'tr'
+                ? `Ücretsiz deneme: ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} gün kaldı`
+                : `Free trial: ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} days remaining`}
           </div>
         )}
         {!loading && !clinic && effectiveRole !== 'super_admin' && (

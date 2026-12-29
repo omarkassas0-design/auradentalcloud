@@ -961,4 +961,12 @@ export const tr = {
   invalid_phone_number: "7–15 rakamdan oluşan geçerli bir telefon numarası girin.",
   invalid_whatsapp_number: "7–15 rakamdan oluşan geçerli bir WhatsApp numarası girin.",
   invalid_email: "Geçerli bir e-posta adresi girin.",
+  date_picker_month: "Ay",
+  date_picker_year: "Yıl",
+  years: "yıl",
+  trial_period_remaining: "Ücretsiz deneme süresinden kalan",
+  trial_expired: "Ücretsiz deneme süreniz sona erdi. Aboneliğinizi etkinleştirmek için destekle iletişime geçin.",
+  days: "gün",
+  hours: "saat",
+  minutes: "dakika",
 };

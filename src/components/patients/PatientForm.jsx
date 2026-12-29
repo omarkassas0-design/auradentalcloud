@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import DateInput from '@/components/ui/date-input';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import EntitySearchSelect from '@/components/shared/EntitySearchSelect';
@@ -172,7 +173,7 @@ export default function PatientForm({ onSuccess, onCancel }) {
         </div>
         <div className="space-y-1.5">
           <Label>{t('birth_date')}</Label>
-          <Input type="date" value={form.birth_date} onChange={set('birth_date')} />
+          <DateInput value={form.birth_date} onChange={set('birth_date')} max={new Date().toISOString().slice(0, 10)} />
         </div>
       </div>
 

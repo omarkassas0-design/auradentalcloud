@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/useLanguage';
 import { formatDisplayDate } from '@/lib/dateFormat';
+import { calculateAge } from '@/lib/dateOfBirth';
 import { useAuth } from '@/lib/AuthContext';
 import { roleIsDoctor } from '@/lib/permissions';
 import { Button } from '@/components/ui/button';
@@ -10,15 +11,6 @@ import { ArrowLeft, Stethoscope, Phone, Calendar, User, CheckCircle } from 'luci
 import SendWhatsAppDialog from '@/components/patient/SendWhatsAppDialog';
 
 
-
-function calcAge(birthDate) {
-  if (!birthDate) return null;
-  const d = new Date(birthDate);
-  if (isNaN(d.getTime())) return null;
-  const diff = Date.now() - d.getTime();
-  const age = Math.floor(diff / (365.25 * 24 * 3600 * 1000));
-  return age >= 0 && age < 120 ? age : null;
-}
 
 function formatDate(dateStr, lang) {
   if (!dateStr) return '—';
@@ -44,7 +36,7 @@ export default function PatientHeader({ patient }) {
   const doctorView = roleIsDoctor(effectiveRole);
   const isRtl = lang === 'ar';
 
-  const age = calcAge(patient.birth_date);
+  const age = calculateAge(patient.birth_date);
   const genderLabel = patient.gender ? t(patient.gender) : null;
   const regDate = formatDate(patient.created_date, lang);
 

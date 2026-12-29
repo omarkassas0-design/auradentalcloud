@@ -961,4 +961,12 @@ export const ar = {
   invalid_phone_number: "أدخل رقم هاتف صحيحاً يتكون من 7 إلى 15 رقماً.",
   invalid_whatsapp_number: "أدخل رقم واتساب صحيحاً يتكون من 7 إلى 15 رقماً.",
   invalid_email: "أدخل بريداً إلكترونياً صالحاً.",
+  date_picker_month: "الشهر",
+  date_picker_year: "السنة",
+  years: "سنة",
+  trial_period_remaining: "الوقت المتبقي من الفترة التجريبية",
+  trial_expired: "انتهت الفترة التجريبية. يرجى التواصل لتفعيل الاشتراك.",
+  days: "يوم",
+  hours: "ساعة",
+  minutes: "دقيقة",
 };

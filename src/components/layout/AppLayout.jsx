@@ -14,7 +14,7 @@ import ClinicSetupGuard from '@/components/clinic/ClinicSetupGuard';
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isRTL, lang } = useLanguage();
+  const { isRTL, t } = useLanguage();
   const { clinic, loading } = useClinic();
   const { effectiveRole, refreshUser } = useAuth();
   const { isManaging } = useSuperAdmin();

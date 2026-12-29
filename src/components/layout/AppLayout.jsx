@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, Link, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
@@ -14,11 +14,26 @@ import ClinicSetupGuard from '@/components/clinic/ClinicSetupGuard';
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isRTL, lang } = useLanguage();
+  const { isRTL, t } = useLanguage();
   const { clinic, loading } = useClinic();
-  const { user, effectiveRole } = useAuth();
+  const { effectiveRole, refreshUser } = useAuth();
   const { isManaging } = useSuperAdmin();
   const { pathname } = useLocation();
+  const [trialNow, setTrialNow] = useState(() => Date.now());
+  const trialEndsAt = clinic?.subscription_status === 'trial' ? clinic?.trial_ends_at : null;
+  const trialRemainingMs = trialEndsAt ? Date.parse(trialEndsAt) - trialNow : null;
+  const trialExpired = trialRemainingMs !== null && trialRemainingMs <= 0;
+
+  useEffect(() => {
+    if (!trialEndsAt) return undefined;
+    setTrialNow(Date.now());
+    const timer = setInterval(() => setTrialNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [trialEndsAt]);
+
+  useEffect(() => {
+    if (trialExpired) refreshUser();
+  }, [trialExpired, refreshUser]);
 
   // Super admin without a managed clinic → redirect to the Super Admin Dashboard.
   // MUST NOT fire when already on /super-admin — otherwise the route renders
@@ -50,13 +65,29 @@ export default function AppLayout() {
       />
       <main className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
         <TopBar onMenuClick={() => setMobileOpen(true)} />
-        {!loading && clinic?.subscription_status === 'trial' && clinic.trial_ends_at && Date.parse(clinic.trial_ends_at) > Date.now() && (
-          <div className="border-b border-sky-200 bg-sky-50 px-4 py-2 text-center text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200" dir={isRTL ? 'rtl' : 'ltr'}>
-            {isRTL
-              ? `الفترة التجريبية المجانية: متبقي ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} يوم`
-              : lang === 'tr'
-                ? `Ücretsiz deneme: ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} gün kaldı`
-                : `Free trial: ${Math.max(0, Math.ceil((Date.parse(clinic.trial_ends_at) - Date.now()) / 86400000))} days remaining`}
+        {!loading && trialEndsAt && (
+          <div
+            className={`border-b px-4 py-2.5 text-center text-sm ${trialExpired
+              ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+              : 'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200'}`}
+            dir={isRTL ? 'rtl' : 'ltr'}
+            role="status"
+            aria-live="polite"
+          >
+            {trialExpired ? (
+              <span className="font-semibold">{t('trial_expired')}</span>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                <span className="font-medium">{t('trial_period_remaining')}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums" dir="ltr">
+                  <span>{Math.floor(Math.ceil(trialRemainingMs / 60000) / 1440)} {t('days')}</span>
+                  <span aria-hidden="true">:</span>
+                  <span>{String(Math.floor((Math.ceil(trialRemainingMs / 60000) % 1440) / 60)).padStart(2, '0')} {t('hours')}</span>
+                  <span aria-hidden="true">:</span>
+                  <span>{String(Math.ceil(trialRemainingMs / 60000) % 60).padStart(2, '0')} {t('minutes')}</span>
+                </span>
+              </div>
+            )}
           </div>
         )}
         {!loading && !clinic && effectiveRole !== 'super_admin' && (

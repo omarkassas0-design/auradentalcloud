@@ -961,4 +961,12 @@ export const en = {
   invalid_phone_number: "Enter a valid phone number (7–15 digits).",
   invalid_whatsapp_number: "Enter a valid WhatsApp number (7–15 digits).",
   invalid_email: "Enter a valid email address.",
+  date_picker_month: "Month",
+  date_picker_year: "Year",
+  years: "years",
+  trial_period_remaining: "Free trial time remaining",
+  trial_expired: "Your free trial has ended. Please contact support to activate your subscription.",
+  days: "days",
+  hours: "hours",
+  minutes: "minutes",
 };

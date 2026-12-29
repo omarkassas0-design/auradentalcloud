@@ -6,6 +6,8 @@ import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import DateInput from '@/components/ui/date-input';
+import { calculateAge } from '@/lib/dateOfBirth';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +28,7 @@ export default function PatientBasicInfo({ patient }) {
   const [deleting, setDeleting] = useState(false);
   const doctorView = roleIsDoctor(effectiveRole);
   const canDelete = canRole(effectiveRole, 'patients:delete');
+  const patientAge = calculateAge(patient.birth_date);
   const [form, setForm] = useState({
     full_name: patient.full_name || '',
     phone: patient.phone || '',
@@ -84,6 +87,7 @@ export default function PatientBasicInfo({ patient }) {
             {/* Doctors must never see patient phone numbers — enforced server-side, hidden in UI too */}
             {!doctorView && <InfoRow icon={Phone} label={t('phone')} value={patient.phone} />}
             <InfoRow icon={Calendar} label={t('birth_date')} value={patient.birth_date ? formatDisplayDate(patient.birth_date, lang) : '-'} />
+            <InfoRow icon={Calendar} label={t('age')} value={patientAge === null ? '-' : `${patientAge} ${t('years')}`} />
             <InfoRow icon={MapPin} label={t('address')} value={patient.address || '-'} />
             <InfoRow icon={User} label={t('gender')} value={patient.gender ? t(patient.gender) : '-'} />
             {patient.patient_source === 'doctor' && patient.referring_doctor_name && (
@@ -139,7 +143,8 @@ export default function PatientBasicInfo({ patient }) {
               <SelectContent><SelectItem value="male">{t('male')}</SelectItem><SelectItem value="female">{t('female')}</SelectItem></SelectContent>
             </Select>
           </div>
-          <div className="space-y-2"><Label>{t('birth_date')}</Label><Input type="date" value={form.birth_date} onChange={e => setForm({...form, birth_date: e.target.value})} /></div>
+          <div className="space-y-2"><Label>{t('birth_date')}</Label><DateInput value={form.birth_date} onChange={e => setForm({...form, birth_date: e.target.value})} max={new Date().toISOString().slice(0, 10)} />
+            {calculateAge(form.birth_date) !== null && <p className="text-xs text-muted-foreground">{t('age')}: {calculateAge(form.birth_date)} {t('years')}</p>}</div>
           <div className="space-y-2"><Label>{t('address')}</Label><Input value={form.address} onChange={e => setForm({...form, address: e.target.value})} /></div>
           <div className="space-y-2 sm:col-span-2"><Label>{t('notes')}</Label><Textarea value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} rows={3} /></div>
         </div>

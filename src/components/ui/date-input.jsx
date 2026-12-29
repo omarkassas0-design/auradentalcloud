@@ -26,9 +26,11 @@ const DateInput = React.forwardRef(
       }
     }, [value]);
 
+    const minDate = parseDateValue(min);
+    const maxDate = parseDateValue(max);
     const limits = [
-      min && { before: parseDateValue(min) },
-      max && { after: parseDateValue(max) },
+      minDate && { before: minDate },
+      maxDate && { after: maxDate },
     ].filter(Boolean);
 
     const monthName = new Intl.DateTimeFormat(getLocale(lang), { month: "long" });
@@ -38,12 +40,14 @@ const DateInput = React.forwardRef(
     }));
     const currentYear = new Date().getFullYear();
     const selectedYear = visibleMonth.getFullYear();
+    // Keep future years available for appointment and report date fields.
+    // Birth-date callers pass max=today, which naturally limits their range.
+    const firstYear = Math.min(minDate?.getFullYear() ?? currentYear - 120, selectedYear);
+    const lastYear = Math.max(maxDate?.getFullYear() ?? currentYear + 10, selectedYear);
     const years = Array.from(
-      { length: Math.max(121, currentYear - selectedYear + 1) },
-      (_, index) => currentYear - index
+      { length: lastYear - firstYear + 1 },
+      (_, index) => lastYear - index
     );
-    if (!years.includes(selectedYear)) years.push(selectedYear);
-    years.sort((a, b) => b - a);
 
     const updateMonth = (year, month) => {
       setVisibleMonth(new Date(Number(year), Number(month), 1, 12));

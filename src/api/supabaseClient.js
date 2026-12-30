@@ -17,3 +17,16 @@ export function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured.');
   return supabase;
 }
+
+
+// Capture the recovery event as soon as the client processes the email link.
+// detectSessionInUrl clears the URL hash (including type=recovery) during
+// startup, before the reset page mounts, so the page cannot rely on reading
+// the marker from the URL. Persist it for this tab instead.
+if (supabase && typeof window !== 'undefined') {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      try { window.sessionStorage.setItem('adc-password-recovery', '1'); } catch { /* ignore */ }
+    }
+  });
+}

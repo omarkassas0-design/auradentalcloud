@@ -13,7 +13,14 @@ export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const resetCode = searchParams.get("code");
-  const hasRecoveryMarker = searchParams.get("type") === "recovery" || hashParams.get("type") === "recovery";
+  const tokenHash = searchParams.get("token_hash");
+  // The Supabase client clears the recovery hash from the URL during startup
+  // (before this page mounts), so also accept the marker captured by
+  // supabaseClient when the PASSWORD_RECOVERY event fired.
+  const storedRecoveryMarker = (() => {
+    try { return window.sessionStorage.getItem("adc-password-recovery") === "1"; } catch { return false; }
+  })();
+  const hasRecoveryMarker = searchParams.get("type") === "recovery" || hashParams.get("type") === "recovery" || storedRecoveryMarker;
   const legacyToken = searchParams.get("token") || searchParams.get("reset_token");
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [checkingLink, setCheckingLink] = useState(true);
@@ -29,12 +36,17 @@ export default function ResetPassword() {
       try {
         const client = requireSupabase();
         let { data } = await client.auth.getSession();
+        if (!data.session && tokenHash) {
+          const { error: verifyError } = await client.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+          if (verifyError) throw verifyError;
+          ({ data } = await client.auth.getSession());
+        }
         if (!data.session && resetCode) {
           const { error: exchangeError } = await client.auth.exchangeCodeForSession(resetCode);
           if (exchangeError) throw exchangeError;
           ({ data } = await client.auth.getSession());
         }
-        if (active) setRecoveryReady(Boolean(data.session && (resetCode || hasRecoveryMarker)));
+        if (active) setRecoveryReady(Boolean(data.session && (resetCode || tokenHash || hasRecoveryMarker)));
       } catch {
         if (active) setRecoveryReady(false);
       } finally {
@@ -42,7 +54,7 @@ export default function ResetPassword() {
       }
     })();
     return () => { active = false; };
-  }, [resetCode, hasRecoveryMarker]);
+  }, [resetCode, tokenHash, hasRecoveryMarker]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,6 +66,7 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       await appClient.auth.resetPassword({ code: resetCode, newPassword });
+      try { window.sessionStorage.removeItem("adc-password-recovery"); } catch { /* ignore */ }
       window.location.href = "/login";
     } catch (err) {
       setError(err.message || "Failed to reset password");
@@ -147,3 +160,4 @@ export default function ResetPassword() {
     </>
   );
 }
+
